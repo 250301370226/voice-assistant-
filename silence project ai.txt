@@ -1,0 +1,788 @@
+#include <stdio.h>
+#include <stdlib.h>
+#include <string.h>
+#include <time.h>
+#include <ctype.h>
+#include <math.h>
+
+/* ========== MODULE I: DATA TYPES & CONSTANTS ========== */
+#define MAX_INPUT 500
+#define MAX_RESPONSE 1000
+#define MAX_TASKS 50
+#define MAX_CONTACTS 30
+#define MAX_REMINDERS 20
+#define PI 3.14159265
+
+/* ========== MODULE V: STRUCTURES ========== */
+// Student Structure (Practice 8)
+typedef struct {
+    int rollNo;
+    char name[50];
+    char class[20];
+    int year;
+    float totalMarks;
+} Student;
+
+// Task Structure
+typedef struct {
+    char description[200];
+    int priority; // 1=High, 2=Medium, 3=Low
+    int completed;
+    char deadline[20];
+} Task;
+
+// Contact Structure (Nested Structure)
+typedef struct {
+    char name[50];
+    char phone[15];
+    struct {
+        char email[50];
+        char address[100];
+    } details;
+} Contact;
+
+// Reminder Structure
+typedef struct {
+    char message[200];
+    char time[10];
+    int active;
+} Reminder;
+
+// Union for different data types
+typedef union {
+    int intVal;
+    float floatVal;
+    char strVal[50];
+} DataValue;
+
+/* ========== GLOBAL VARIABLES & STORAGE CLASSES ========== */
+static int sessionCount = 0; // static storage class
+Task tasks[MAX_TASKS];
+int taskCount = 0;
+Contact contacts[MAX_CONTACTS];
+int contactCount = 0;
+Reminder reminders[MAX_REMINDERS];
+int reminderCount = 0;
+Student students[10];
+int studentCount = 0;
+
+/* ========== MODULE II: FUNCTION PROTOTYPES ========== */
+// Basic Functions
+void initializeSilence();
+void greetUser();
+void processCommand(char *input);
+void toLowerCase(char *str);
+void trimString(char *str);
+int containsKeyword(char *input, char *keyword);
+
+// Module III: Decision Making Functions
+void handleGreeting(char *response);
+void handleTime();
+void handleDate();
+void handleCalculation(char *input);
+void handleWeather();
+
+// Module IV: Array & String Functions
+void handleTaskManagement(char *input);
+void displayAllTasks();
+void handleContactManagement(char *input);
+void displayAllContacts();
+void stringOperations(char *input);
+
+// Module V: Function Types & Recursion
+int fibonacci(int n); // Recursive function (Practice 9)
+int fibonacciIterative(int n); // Iterative function
+void displayFibonacci(int n, int useRecursion);
+float calculateSeriesSum(int n); // Practice 4
+void reverseNumber(int num);
+void sumAndProductOfDigits(int num);
+
+// Module VI: Pointer Functions (Practice 10)
+void swapNumbers(int *a, int *b);
+void pointerDemo();
+void arrayPointerDemo();
+
+// Module VII: File Management Functions
+void saveStudentsToFile(); // Practice 8
+void loadStudentsFromFile(); // Practice 11
+void addStudent();
+void displayStudents();
+void saveTasksToFile();
+void loadTasksFromFile();
+void errorHandlingDemo(); // Practice 12
+
+// Helper Functions
+void displayHelp();
+void displayMenu();
+void exitSilence();
+
+/* ========== MAIN FUNCTION ========== */
+int main() {
+    char input[MAX_INPUT];
+    
+    printf("╔════════════════════════════════════════════════╗\n");
+    printf("║     SILENCE - Smart Voice Assistant in C       ║\n");
+    printf("║  Comprehensive C Programming Project (CCCS1202)║\n");
+    printf("╚════════════════════════════════════════════════╝\n\n");
+    
+    initializeSilence();
+    greetUser();
+    loadTasksFromFile();
+    loadStudentsFromFile();
+    
+    while (1) {
+        printf("\n🎤 You: ");
+        fgets(input, MAX_INPUT, stdin);
+        trimString(input);
+        
+        if (strlen(input) == 0) continue;
+        
+        toLowerCase(input);
+        
+        // Check for exit command
+        if (containsKeyword(input, "exit") || 
+            containsKeyword(input, "quit") || 
+            containsKeyword(input, "bye")) {
+            exitSilence();
+            break;
+        }
+        
+        processCommand(input);
+        sessionCount++; // static variable increment
+    }
+    
+    return 0;
+}
+
+/* ========== INITIALIZATION ========== */
+void initializeSilence() {
+    srand(time(NULL));
+    printf("🔧 Initializing SILENCE Assistant...\n");
+    printf("✓ Modules loaded successfully\n");
+    printf("✓ Storage initialized\n");
+    printf("✓ Ready to assist!\n\n");
+}
+
+void greetUser() {
+    time_t now = time(NULL);
+    struct tm *t = localtime(&now);
+    int hour = t->tm_hour;
+    
+    printf("🤖 SILENCE: ");
+    if (hour < 12)
+        printf("Good Morning! ");
+    else if (hour < 18)
+        printf("Good Afternoon! ");
+    else
+        printf("Good Evening! ");
+    
+    printf("I'm SILENCE, your intelligent C programming assistant.\n");
+    printf("Type 'help' or 'menu' to see what I can do!\n");
+}
+
+/* ========== MODULE II: OPERATORS & EXPRESSIONS ========== */
+void handleCalculation(char *input) {
+    float num1, num2, result;
+    
+    // Arithmetic Operators
+    if (sscanf(input, "%*s %f %*s %f", &num1, &num2) == 2 || 
+        sscanf(input, "%f %*s %f", &num1, &num2) == 2) {
+        
+        printf("\n🔢 SILENCE: ");
+        
+        if (containsKeyword(input, "add") || containsKeyword(input, "+")) {
+            result = num1 + num2;
+            printf("%.2f + %.2f = %.2f\n", num1, num2, result);
+        }
+        else if (containsKeyword(input, "subtract") || containsKeyword(input, "-")) {
+            result = num1 - num2;
+            printf("%.2f - %.2f = %.2f\n", num1, num2, result);
+        }
+        else if (containsKeyword(input, "multiply") || containsKeyword(input, "*")) {
+            result = num1 * num2;
+            printf("%.2f × %.2f = %.2f\n", num1, num2, result);
+        }
+        else if (containsKeyword(input, "divide") || containsKeyword(input, "/")) {
+            // Relational operator (!=)
+            if (num2 != 0) {
+                result = num1 / num2;
+                printf("%.2f ÷ %.2f = %.2f\n", num1, num2, result);
+            } else {
+                printf("Error: Cannot divide by zero!\n");
+            }
+        }
+        else if (containsKeyword(input, "power")) {
+            result = pow(num1, num2);
+            printf("%.2f ^ %.2f = %.2f\n", num1, num2, result);
+        }
+        else if (containsKeyword(input, "modulo") || containsKeyword(input, "%")) {
+            printf("%d %% %d = %d\n", (int)num1, (int)num2, (int)num1 % (int)num2);
+        }
+    } else {
+        printf("\n🤖 SILENCE: Please use format: 'calculate 5 add 3' or 'add 5 and 3'\n");
+        printf("Available operations: add, subtract, multiply, divide, power, modulo\n");
+    }
+}
+
+/* ========== MODULE III: DECISION MAKING & LOOPS ========== */
+void processCommand(char *input) {
+    // if-else ladder
+    if (containsKeyword(input, "hello") || containsKeyword(input, "hi") || 
+        containsKeyword(input, "hey")) {
+        handleGreeting(input);
+    }
+    else if (containsKeyword(input, "time")) {
+        handleTime();
+    }
+    else if (containsKeyword(input, "date") || containsKeyword(input, "today")) {
+        handleDate();
+    }
+    else if (containsKeyword(input, "calculate") || containsKeyword(input, "add") ||
+             containsKeyword(input, "subtract") || containsKeyword(input, "multiply") ||
+             containsKeyword(input, "divide") || containsKeyword(input, "power")) {
+        handleCalculation(input);
+    }
+    else if (containsKeyword(input, "task")) {
+        handleTaskManagement(input);
+    }
+    else if (containsKeyword(input, "contact")) {
+        handleContactManagement(input);
+    }
+    else if (containsKeyword(input, "fibonacci")) {
+        int n;
+        if (sscanf(input, "%*s %d", &n) == 1) {
+            displayFibonacci(n, containsKeyword(input, "recursion"));
+        } else {
+            printf("\n🤖 SILENCE: Please specify number: 'fibonacci 10'\n");
+        }
+    }
+    else if (containsKeyword(input, "series")) {
+        int n;
+        if (sscanf(input, "%*s %d", &n) == 1) {
+            float sum = calculateSeriesSum(n);
+            printf("\n🤖 SILENCE: Sum of series (1 + 1/2 + 1/3 + ... + 1/%d) = %.4f\n", n, sum);
+        } else {
+            printf("\n🤖 SILENCE: Please specify terms: 'series 10'\n");
+        }
+    }
+    else if (containsKeyword(input, "reverse")) {
+        int num;
+        if (sscanf(input, "%*s %d", &num) == 1) {
+            reverseNumber(num);
+        } else {
+            printf("\n🤖 SILENCE: Please specify number: 'reverse 12345'\n");
+        }
+    }
+    else if (containsKeyword(input, "digit")) {
+        int num;
+        if (sscanf(input, "%*s %d", &num) == 1) {
+            sumAndProductOfDigits(num);
+        } else {
+            printf("\n🤖 SILENCE: Please specify number: 'digit 123'\n");
+        }
+    }
+    else if (containsKeyword(input, "swap")) {
+        pointerDemo();
+    }
+    else if (containsKeyword(input, "student")) {
+        if (containsKeyword(input, "add")) {
+            addStudent();
+        } else if (containsKeyword(input, "display") || containsKeyword(input, "show")) {
+            displayStudents();
+        } else if (containsKeyword(input, "save")) {
+            saveStudentsToFile();
+        } else {
+            printf("\n🤖 SILENCE: Student commands: 'add student', 'display students', 'save students'\n");
+        }
+    }
+    else if (containsKeyword(input, "error") || containsKeyword(input, "demo")) {
+        errorHandlingDemo();
+    }
+    else if (containsKeyword(input, "weather")) {
+        handleWeather();
+    }
+    else if (containsKeyword(input, "help") || containsKeyword(input, "menu")) {
+        displayMenu();
+    }
+    else {
+        printf("\n🤖 SILENCE: I didn't understand that. Type 'help' for available commands.\n");
+    }
+}
+
+void handleGreeting(char *response) {
+    char *greetings[] = {
+        "Hello! SILENCE at your service. How can I help you?",
+        "Hi there! Ready to execute your commands!",
+        "Hey! What would you like me to do?",
+        "Greetings! I'm listening..."
+    };
+    printf("\n🤖 SILENCE: %s\n", greetings[rand() % 4]);
+}
+
+void handleTime() {
+    time_t now = time(NULL);
+    struct tm *t = localtime(&now);
+    printf("\n🕐 SILENCE: Current time is %02d:%02d:%02d\n", 
+           t->tm_hour, t->tm_min, t->tm_sec);
+}
+
+void handleDate() {
+    time_t now = time(NULL);
+    struct tm *t = localtime(&now);
+    char *days[] = {"Sunday", "Monday", "Tuesday", "Wednesday", 
+                    "Thursday", "Friday", "Saturday"};
+    char *months[] = {"January", "February", "March", "April", "May", "June",
+                      "July", "August", "September", "October", "November", "December"};
+    
+    printf("\n📅 SILENCE: Today is %s, %s %d, %d\n", 
+           days[t->tm_wday], months[t->tm_mon], t->tm_mday, t->tm_year + 1900);
+}
+
+void handleWeather() {
+    printf("\n🌤️ SILENCE: I don't have real-time weather access, but I suggest checking:\n");
+    printf("   - weather.com\n   - Your local weather app\n");
+}
+
+/* ========== MODULE IV: ARRAYS & STRINGS ========== */
+void handleTaskManagement(char *input) {
+    // Nested if statements
+    if (containsKeyword(input, "add") || containsKeyword(input, "create")) {
+        if (taskCount < MAX_TASKS) {
+            printf("Enter task description: ");
+            fgets(tasks[taskCount].description, 200, stdin);
+            trimString(tasks[taskCount].description);
+            
+            printf("Priority (1=High, 2=Medium, 3=Low): ");
+            scanf("%d", &tasks[taskCount].priority);
+            getchar(); // consume newline
+            
+            printf("Deadline (DD/MM/YYYY): ");
+            fgets(tasks[taskCount].deadline, 20, stdin);
+            trimString(tasks[taskCount].deadline);
+            
+            tasks[taskCount].completed = 0;
+            taskCount++;
+            
+            printf("\n✓ SILENCE: Task added successfully! Total tasks: %d\n", taskCount);
+            saveTasksToFile();
+        } else {
+            printf("\n⚠️ SILENCE: Task limit reached!\n");
+        }
+    }
+    else if (containsKeyword(input, "list") || containsKeyword(input, "show")) {
+        displayAllTasks();
+    }
+    else if (containsKeyword(input, "complete") || containsKeyword(input, "done")) {
+        int taskNum;
+        printf("Enter task number to complete: ");
+        scanf("%d", &taskNum);
+        getchar();
+        
+        // Relational operator
+        if (taskNum > 0 && taskNum <= taskCount) {
+            tasks[taskNum-1].completed = 1;
+            printf("\n✓ SILENCE: Task %d marked as completed!\n", taskNum);
+            saveTasksToFile();
+        } else {
+            printf("\n⚠️ SILENCE: Invalid task number!\n");
+        }
+    }
+    else {
+        printf("\n🤖 SILENCE: Task commands:\n");
+        printf("   'add task' - Create new task\n");
+        printf("   'list tasks' - Show all tasks\n");
+        printf("   'complete task' - Mark task as done\n");
+    }
+}
+
+void displayAllTasks() {
+    if (taskCount == 0) {
+        printf("\n🤖 SILENCE: No tasks found!\n");
+        return;
+    }
+    
+    printf("\n📋 SILENCE: Your Tasks:\n");
+    printf("%-5s %-40s %-10s %-12s %-8s\n", "No.", "Description", "Priority", "Deadline", "Status");
+    printf("─────────────────────────────────────────────────────────────────────────\n");
+    
+    // For loop (Module III)
+    for (int i = 0; i < taskCount; i++) {
+        char *priority;
+        // Switch statement
+        switch(tasks[i].priority) {
+            case 1: priority = "High"; break;
+            case 2: priority = "Medium"; break;
+            case 3: priority = "Low"; break;
+            default: priority = "Unknown";
+        }
+        
+        printf("%-5d %-40s %-10s %-12s %-8s\n", 
+               i+1, tasks[i].description, priority, 
+               tasks[i].deadline, 
+               tasks[i].completed ? "Done" : "Pending");
+    }
+}
+
+void handleContactManagement(char *input) {
+    if (containsKeyword(input, "add")) {
+        if (contactCount < MAX_CONTACTS) {
+            printf("Enter contact name: ");
+            fgets(contacts[contactCount].name, 50, stdin);
+            trimString(contacts[contactCount].name);
+            
+            printf("Enter phone: ");
+            fgets(contacts[contactCount].phone, 15, stdin);
+            trimString(contacts[contactCount].phone);
+            
+            printf("Enter email: ");
+            fgets(contacts[contactCount].details.email, 50, stdin);
+            trimString(contacts[contactCount].details.email);
+            
+            printf("Enter address: ");
+            fgets(contacts[contactCount].details.address, 100, stdin);
+            trimString(contacts[contactCount].details.address);
+            
+            contactCount++;
+            printf("\n✓ SILENCE: Contact added successfully!\n");
+        } else {
+            printf("\n⚠️ SILENCE: Contact limit reached!\n");
+        }
+    }
+    else if (containsKeyword(input, "list") || containsKeyword(input, "show")) {
+        displayAllContacts();
+    }
+    else {
+        printf("\n🤖 SILENCE: Contact commands:\n");
+        printf("   'add contact' - Add new contact\n");
+        printf("   'list contacts' - Show all contacts\n");
+    }
+}
+
+void displayAllContacts() {
+    if (contactCount == 0) {
+        printf("\n🤖 SILENCE: No contacts found!\n");
+        return;
+    }
+    
+    printf("\n📞 SILENCE: Your Contacts:\n");
+    for (int i = 0; i < contactCount; i++) {
+        printf("\n%d. %s\n", i+1, contacts[i].name);
+        printf("   Phone: %s\n", contacts[i].phone);
+        printf("   Email: %s\n", contacts[i].details.email);
+        printf("   Address: %s\n", contacts[i].details.address);
+    }
+}
+
+/* ========== MODULE V: FUNCTIONS & RECURSION ========== */
+// Practice 9: Fibonacci using recursion
+int fibonacci(int n) {
+    // Base case
+    if (n <= 1)
+        return n;
+    // Recursive case
+    return fibonacci(n-1) + fibonacci(n-2);
+}
+
+// Practice 9: Fibonacci using iteration
+int fibonacciIterative(int n) {
+    if (n <= 1) return n;
+    
+    int prev = 0, curr = 1, next;
+    
+    // For loop
+    for (int i = 2; i <= n; i++) {
+        next = prev + curr;
+        prev = curr;
+        curr = next;
+    }
+    return curr;
+}
+
+void displayFibonacci(int n, int useRecursion) {
+    printf("\n🔢 SILENCE: Fibonacci Series (%s):\n", 
+           useRecursion ? "Recursion" : "Iteration");
+    
+    // While loop
+    int i = 0;
+    while (i < n) {
+        int fib = useRecursion ? fibonacci(i) : fibonacciIterative(i);
+        printf("%d ", fib);
+        i++; // Increment operator
+    }
+    printf("\n");
+}
+
+// Practice 4: Series sum S = 1 + 1/2 + 1/3 + ...
+float calculateSeriesSum(int n) {
+    float sum = 0.0;
+    
+    // Do-while loop
+    int i = 1;
+    do {
+        sum += 1.0 / i;
+        i++;
+    } while (i <= n);
+    
+    return sum;
+}
+
+// Practice 4: Reverse a number
+void reverseNumber(int num) {
+    int reversed = 0;
+    int original = num;
+    
+    while (num != 0) {
+        reversed = reversed * 10 + num % 10;
+        num /= 10;
+    }
+    
+    printf("\n🤖 SILENCE: Reverse of %d is %d\n", original, reversed);
+}
+
+// Practice 4: Sum and product of digits
+void sumAndProductOfDigits(int num) {
+    int sum = 0, product = 1;
+    int original = num;
+    
+    while (num > 0) {
+        int digit = num % 10;
+        sum += digit;
+        product *= digit;
+        num /= 10;
+    }
+    
+    printf("\n🤖 SILENCE: For number %d:\n", original);
+    printf("   Sum of digits: %d\n", sum);
+    printf("   Product of digits: %d\n", product);
+}
+
+/* ========== MODULE VI: POINTERS ========== */
+// Practice 10: Swap using pointers
+void swapNumbers(int *a, int *b) {
+    int temp = *a;
+    *a = *b;
+    *b = temp;
+}
+
+void pointerDemo() {
+    int num1, num2;
+    
+    printf("Enter first number: ");
+    scanf("%d", &num1);
+    printf("Enter second number: ");
+    scanf("%d", &num2);
+    getchar();
+    
+    printf("\n🤖 SILENCE: Before swap: num1 = %d, num2 = %d\n", num1, num2);
+    
+    // Pointer to integer
+    int *ptr1 = &num1;
+    int *ptr2 = &num2;
+    
+    swapNumbers(ptr1, ptr2);
+    
+    printf("After swap: num1 = %d, num2 = %d\n", num1, num2);
+}
+
+/* ========== MODULE VII: FILE MANAGEMENT ========== */
+// Practice 8: Save students to file
+void addStudent() {
+    if (studentCount >= 10) {
+        printf("\n⚠️ SILENCE: Maximum 10 students allowed!\n");
+        return;
+    }
+    
+    printf("\nEnter student details:\n");
+    printf("Roll No: ");
+    scanf("%d", &students[studentCount].rollNo);
+    getchar();
+    
+    printf("Name: ");
+    fgets(students[studentCount].name, 50, stdin);
+    trimString(students[studentCount].name);
+    
+    printf("Class: ");
+    fgets(students[studentCount].class, 20, stdin);
+    trimString(students[studentCount].class);
+    
+    printf("Year: ");
+    scanf("%d", &students[studentCount].year);
+    
+    printf("Total Marks: ");
+    scanf("%f", &students[studentCount].totalMarks);
+    getchar();
+    
+    studentCount++;
+    printf("\n✓ SILENCE: Student added successfully!\n");
+}
+
+void saveStudentsToFile() {
+    FILE *fp = fopen("students.dat", "wb");
+    
+    // Error handling
+    if (fp == NULL) {
+        printf("\n⚠️ SILENCE: Error opening file for writing!\n");
+        return;
+    }
+    
+    fwrite(&studentCount, sizeof(int), 1, fp);
+    fwrite(students, sizeof(Student), studentCount, fp);
+    
+    fclose(fp);
+    printf("\n✓ SILENCE: Students saved to file successfully!\n");
+}
+
+// Practice 11: Load and display students
+void loadStudentsFromFile() {
+    FILE *fp = fopen("students.dat", "rb");
+    
+    if (fp == NULL) {
+        return; // File doesn't exist yet
+    }
+    
+    fread(&studentCount, sizeof(int), 1, fp);
+    fread(students, sizeof(Student), studentCount, fp);
+    
+    fclose(fp);
+}
+
+void displayStudents() {
+    if (studentCount == 0) {
+        printf("\n🤖 SILENCE: No students found!\n");
+        return;
+    }
+    
+    printf("\n📚 SILENCE: Student Information:\n");
+    printf("%-10s %-20s %-15s %-6s %-10s\n", 
+           "Roll No.", "Name", "Class", "Year", "Marks");
+    printf("───────────────────────────────────────────────────────────────\n");
+    
+    for (int i = 0; i < studentCount; i++) {
+        printf("%-10d %-20s %-15s %-6d %-10.2f\n",
+               students[i].rollNo,
+               students[i].name,
+               students[i].class,
+               students[i].year,
+               students[i].totalMarks);
+    }
+}
+
+void saveTasksToFile() {
+    FILE *fp = fopen("tasks.dat", "w");
+    if (fp) {
+        fprintf(fp, "%d\n", taskCount);
+        for (int i = 0; i < taskCount; i++) {
+            fprintf(fp, "%s|%d|%d|%s\n", 
+                    tasks[i].description,
+                    tasks[i].priority,
+                    tasks[i].completed,
+                    tasks[i].deadline);
+        }
+        fclose(fp);
+    }
+}
+
+void loadTasksFromFile() {
+    FILE *fp = fopen("tasks.dat", "r");
+    if (fp) {
+        fscanf(fp, "%d\n", &taskCount);
+        for (int i = 0; i < taskCount; i++) {
+            fgets(tasks[i].description, 200, fp);
+            char *pipe = strchr(tasks[i].description, '|');
+            if (pipe) {
+                *pipe = '\0';
+                sscanf(pipe + 1, "%d|%d|%s", 
+                       &tasks[i].priority,
+                       &tasks[i].completed,
+                       tasks[i].deadline);
+            }
+        }
+        fclose(fp);
+    }
+}
+
+// Practice 12: Error handling demonstration
+void errorHandlingDemo() {
+    FILE *fp;
+    char filename[50];
+    
+    printf("\n🔍 SILENCE: Error Handling Demonstration\n");
+    printf("Enter filename to open: ");
+    fgets(filename, 50, stdin);
+    trimString(filename);
+    
+    fp = fopen(filename, "r");
+    
+    if (fp == NULL) {
+        printf("⚠️ Error: File '%s' not found or cannot be opened!\n", filename);
+        printf("Error handling: Program continues without crashing.\n");
+        return;
+    }
+    
+    printf("✓ File opened successfully!\n");
+    fclose(fp);
+}
+
+/* ========== UTILITY FUNCTIONS ========== */
+void toLowerCase(char *str) {
+    for (int i = 0; str[i]; i++) {
+        str[i] = tolower(str[i]);
+    }
+}
+
+void trimString(char *str) {
+    char *end;
+    while(isspace((unsigned char)*str)) str++;
+    if(*str == 0) return;
+    end = str + strlen(str) - 1;
+    while(end > str && isspace((unsigned char)*end)) end--;
+    end[1] = '\0';
+}
+
+int containsKeyword(char *input, char *keyword) {
+    return strstr(input, keyword) != NULL;
+}
+
+void displayMenu() {
+    printf("\n╔═══════════════════════════════════════════════════════╗\n");
+    printf("║           SILENCE - Available Commands                ║\n");
+    printf("╠═══════════════════════════════════════════════════════╣\n");
+    printf("║ 🕐 Time & Date:                                       ║\n");
+    printf("║    'what time', 'what date'                          ║\n");
+    printf("║                                                       ║\n");
+    printf("║ 🔢 Calculations:                                      ║\n");
+    printf("║    'add 5 and 3', 'multiply 4 and 6'                ║\n");
+    printf("║    'divide 10 by 2', 'power 2 and 3'                ║\n");
+    printf("║                                                       ║\n");
+    printf("║ 📋 Task Management:                                   ║\n");
+    printf("║    'add task', 'list tasks', 'complete task'         ║\n");
+    printf("║                                                       ║\n");
+    printf("║ 📞 Contacts:                                          ║\n");
+    printf("║    'add contact', 'list contacts'                    ║\n");
+    printf("║                                                       ║\n");
+    printf("║ 📚 Student Management:                                ║\n");
+    printf("║    'add student', 'display students', 'save students'║\n");
+    printf("║                                                       ║\n");
+    printf("║ 🔢 Mathematical Operations:                           ║\n");
+    printf("║    'fibonacci 10', 'series 10'                       ║\n");
+    printf("║    'reverse 12345', 'digit 123'                      ║\n");
+    printf("║                                                       ║\n");
+    printf("║ 🔧 Advanced:                                          ║\n");
+    printf("║    'swap' (pointer demo)                             ║\n");
+    printf("║    'error demo' (file handling)                      ║\n");
+    printf("║                                                       ║\n");
+    printf("║ ❌ Exit: 'exit', 'quit', 'bye'                        ║\n");
+    printf("╚═══════════════════════════════════════════════════════╝\n");
+}
+
+void exitSilence() {
+    printf("\n🤖 SILENCE: Saving your data...\n");
+    saveTasksToFile();
+    saveStudentsToFile();
+    
+    printf("\n╔════════════════════════════════════════════════╗\n");
+    printf("║   Thank you for using SILENCE!                 ║\n");
+    printf("║   Session Count: %d                             ║\n", sessionCount);
+    printf("║   Goodbye! Have a great day!                   ║\n");
+    printf("╚════════════════════════════════════════════════╝\n");
+}
